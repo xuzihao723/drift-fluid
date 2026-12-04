@@ -1,136 +1,136 @@
-# Drift: a WebGL fluid playground
+# Drift Fluid
 
-Drift is a full-screen GPU fluid simulation. Drag anywhere to push swirling, glowing dye. Everything runs in the browser, with no server, network calls or analytics. It is built with Vite, TypeScript and native WebGL with GLSL kernels.
+Drag a curved stroke across the canvas and watch the dye curl back on itself. Draw through it again to push the first trail in a new direction. Drift runs a full-screen fluid simulation on your GPU using TypeScript, WebGL and GLSL.
 
-![Drift over a bright, busy scene](docs/screenshots/desktop-bright-scene.jpg)
+**[Open the live playground](https://drift-fluid.pages.dev/)** · [Controls](#controls) · [Run locally](#run-it) · [How it works](#how-it-works)
 
-## Run it
-
-Requires Node.js 18 or later.
-
-```bash
-npm install
-npm run dev        # http://127.0.0.1:5173
-```
-
-Production build (static files in `dist/`):
-
-```bash
-npm run build      # typecheck + bundle
-npm run preview    # serve dist/ at http://127.0.0.1:4173
-```
-
-### Deploying
-
-`dist/` is a self-contained static site. Upload its contents to any static host, such as Netlify, Vercel, GitHub Pages, Cloudflare Pages, S3 or nginx. Asset paths are relative (`base: './'`), so it also works from a sub-path.
+[![Yellow and violet dye curling across the desktop canvas, with the lighting and brush controls open on the right](docs/screenshots/desktop-bright-scene.jpg)](https://drift-fluid.pages.dev/)
 
 ## Using it
 
-| Input | Effect |
-| --- | --- |
-| Drag (mouse, pen, one or more fingers) | Injects velocity and dye along the stroke. A stationary click or tap leaves the dye unchanged. |
-| <kbd>Space</kbd> / ✦ button | Random splats (5–24). |
-| <kbd>P</kbd> / ❚❚ button | Pause the solver. Drawing and rendering continue, and paint added while paused starts moving on resume. |
-| <kbd>H</kbd> | Hide or show the whole panel. |
-| 📷 button / Save PNG | Download `drift-fluid.png` with a 512 px short edge. It contains the fluid only, never the UI or the checkerboard. |
+1. **Draw a stroke.** Drag with a mouse, a pen or one or more fingers. Your movement adds both dye and velocity. Try a slow arc, then cut across its wake.
+2. **Freeze the flow.** Press <kbd>P</kbd> or select **Pause**. Draw a second stroke into the still frame, then resume to see how the two strokes interact.
+3. **Save a frame.** Use the camera button to download `drift-fluid.png`. For a transparent background, open **Capture**, turn on **Transparent** and select **Save PNG**. The export contains the fluid, with a 512 px short edge and the canvas aspect ratio.
+
+On a phone the panel opens as a compact toolbar. Tap the chevron to reach the brush, lighting and capture settings.
+
+<details>
+<summary>See the phone layout</summary>
+
+<img src="docs/screenshots/mobile-collapsed.jpg" width="250" alt="Drift in portrait orientation with the quick-action toolbar collapsed above the fluid">
+
+</details>
 
 ### Controls
 
-- **Quality**: dye short edge, 1024 / 512 / 256 / 128. Defaults to 1024 on desktop and 512 on phones.
-- **Sim resolution**: velocity grid short edge, 32 / 64 / 128 / 256. Default 128.
-- **Shading, Bloom, Sunrays**: independent toggles. Shading runs in the final composite. Bloom and Sunrays each render in their own offscreen passes.
-- **Fluid**: dye dissipation (0–4, default 1), velocity dissipation (0–4, default 0.2), pressure retention (0–1, default 0.8), vorticity (0–50, default 30).
-- **Brush**: splat radius (0.01–1, default 0.25), Colorful hue cycling.
-- **Lighting**: Bloom intensity (0.1–2, default 0.8), Bloom threshold (0–1, default 0.6), Sunrays weight (0.3–1, default 1). The Bloom soft knee is fixed at 0.7.
-- **Capture**: background colour, Transparent preview (checkerboard on screen, real alpha in the PNG), Save PNG.
+| To do this | Use |
+| --- | --- |
+| Add colour in several places at once | Press <kbd>Space</kbd> or select **Random splats** to add 5–24 splats. |
+| Make strokes wider or curls stronger | Increase **Brush → Splat radius** for width, or **Fluid → Vorticity** for more swirl. |
+| Change the light | **Shading** brings out the ridges, **Bloom** adds glow and **Sunrays** adds shafts of light. Toggle each effect independently. |
+| Give the canvas more room | Press <kbd>H</kbd> to hide or show the panel. The chevron collapses it to a toolbar. |
+| Adjust rendering cost | **Quality** changes the dye resolution. **Sim resolution** changes the grid used to solve the motion. |
 
-On phones the panel starts collapsed to its header bar of quick actions.
+<details>
+<summary>Parameter ranges and defaults</summary>
+
+| Setting | Range | Default |
+| --- | --- | --- |
+| Dye resolution, short edge | 128, 256, 512 or 1024 | 1024 on desktop, 512 on phones |
+| Simulation resolution, short edge | 32, 64, 128 or 256 | 128 |
+| Dye dissipation / velocity dissipation | 0–4 / 0–4 | 1 / 0.2 |
+| Pressure retention / vorticity | 0–1 / 0–50 | 0.8 / 30 |
+| Splat radius | 0.01–1 | 0.25 |
+| Bloom intensity / threshold | 0.1–2 / 0–1 | 0.8 / 0.6 |
+| Sunrays weight | 0.3–1 | 1 |
+
+**Colorful** cycles the brush hue. **Capture → Background** sets the solid colour for an opaque export. The checkerboard previews transparency on screen.
+
+</details>
+
+## Run it
+
+Use Node.js 18.x or 20 and later, with npm. From a terminal, clone the repository and start the Vite development server.
+
+```sh
+git clone https://github.com/xuzihao723/drift-fluid.git
+cd drift-fluid
+npm ci
+npm run dev
+```
+
+Open [the local playground](http://127.0.0.1:5173/). The simulation, rendering and PNG export all run in the browser.
+
+### Deploying
+
+```sh
+npm run build
+npm run preview
+```
+
+The build runs the TypeScript check and writes the static site to `dist/`. Open [the local production preview](http://127.0.0.1:4173/) to check it. Publish the contents of `dist/` to a static host. The relative asset paths also support hosting under a subdirectory.
 
 ## How it works
 
-The solver follows the reference build (WebGL-Fluid-Simulation, gh-pages `ab2a1ec`) pass for pass. Each frame does the following:
+Each drag deposits dye and velocity into textures on the GPU. A frame computes curl and divergence, solves for pressure with 20 Jacobi iterations, then advects velocity and dye. Bloom and Sunrays run in separate render passes before the final composite. Pausing skips the solver step, so drawing, lighting controls and capture still work on the paused frame.
 
-1. Resizes the canvas if needed, cycles colours, and applies queued random splats and pointer movement. Each splat is a Gaussian added to velocity, then to dye.
-2. Runs the solver unless paused: **curl**, then **vorticity confinement**, then **divergence**, then pressure × 0.8 as the seed, then **20 Jacobi iterations**, then **gradient subtraction**, then **semi-Lagrangian advection** of velocity and then of dye, each divided by `1 + dissipation·dt`.
-3. Runs **Bloom** (prefilter, then a downsample and upsample pyramid) and **Sunrays** (mask, then 16-step radial scattering, then a separable blur).
-4. Composites the image: Shading, Sunrays modulation, then dithered and gamma-encoded Bloom. Alpha is `max(rgb)`, blended with `ONE, ONE_MINUS_SRC_ALPHA`.
+Drift tries WebGL 2 first and can use WebGL 1 with half-float render targets. On a GPU without float linear filtering, the advection shader performs its own bilinear sampling. That path starts with 512 px dye resolution and the lighting effects switched off. A restored WebGL context starts a fresh composition with the current settings.
 
-`dt` is capped at 1/60 s. Velocity, pressure and dye all live in half-float ping-pong render targets.
+<details>
+<summary>Solver and render passes</summary>
 
-| Area | Implementation |
-| --- | --- |
-| Context | WebGL 2 first (`RGBA16F` / `RG16F` / `R16F`, falling back R → RG → RGBA), then WebGL 1 with `OES_texture_half_float`. |
-| No float linear filtering | `NEAREST` targets plus a 4-tap manual bilinear in the advection shader. Dye starts at 512 and the effects start off, as in the reference. |
-| Unsupported GPU | A full-screen message explains which capability is missing. |
-| Resize / quality change | Velocity and dye are resampled in UV space. Every replaced texture and framebuffer is deleted. |
-| Context loss | `webglcontextlost` stops the loop. `webglcontextrestored` rebuilds all GPU state, keeps your settings, and seeds a new composition. |
-| Export | Renders into an RGBA8 target at a 512 px short edge, flips rows to top-down, and converts premultiplied colour to straight alpha so the PNG composites the same as the screen. |
-| Input | Pointer Events keyed by `pointerId`, with pointer capture and `pointercancel`. `touch-action: none` applies only to the canvas, so the panel scrolls and taps normally. |
+Velocity, pressure and dye use pairs of half-float render targets. The time step is capped at 1/60 s. The pressure solve starts from the previous pressure field multiplied by 0.8 by default. Gradient subtraction corrects the velocity field before semi-Lagrangian advection carries velocity and dye forward.
+
+Bloom uses a downsample and upsample pyramid. Sunrays uses a mask, a 16-step radial scatter and a separable blur. At capture time the renderer flips the pixel rows and converts premultiplied colour to straight alpha so the PNG can be composited over another background. The implementation follows upstream revision `ab2a1ec` and uses procedural white noise for Bloom dithering.
+
+</details>
 
 ### Source layout
 
-```
-index.html
-src/
-  main.ts          boot, frame loop, keyboard, export download, context loss
-  config.ts        parameters and defaults
-  fluid.ts         solver, effects, render targets, capture
-  input.ts         Pointer Events (mouse, pen, multi-touch)
-  gl/context.ts    WebGL 2/1 context, format probes, fallbacks
-  gl/targets.ts    framebuffer / ping-pong helpers with disposal
-  gl/program.ts    shader compile, programs, #define-variant material cache
-  gl/shaders.ts    GLSL kernels (adapted from upstream, MIT)
-  ui/panel.ts      control panel
-  ui/tooltip.ts    viewport-positioned tooltips
-  ui/icons.ts      original line icons
-  style.css        panel material and controls
-```
+| File | What to look for |
+| --- | --- |
+| [Main loop](src/main.ts) and [pointer input](src/input.ts) | How a drag becomes a splat, how pause works and how the browser saves a frame. |
+| [Fluid solver](src/fluid.ts) and [GLSL kernels](src/gl/shaders.ts) | Pressure iterations, dye advection, bloom, sunrays and export into an RGBA target. |
+| [WebGL context](src/gl/context.ts) and [render targets](src/gl/targets.ts) | Format checks, half-float texture allocation and resizing. |
+| [Control panel](src/ui/panel.ts) and [defaults](src/config.ts) | The settings behind the brush, lighting and capture controls. |
 
 ### Test switches (URL parameters)
 
-| Parameter | Effect |
-| --- | --- |
-| `?webgl1` | Skip WebGL 2. |
-| `?nolinear` | Behave as if float linear filtering is unavailable (manual bilinear path). |
-| `?nofloat` | Behave as if half-float render targets are unavailable (shows the unsupported message). |
-| `?mobile` | Use the mobile defaults on a desktop browser. |
+Append a switch to the playground URL to exercise a particular rendering path.
 
-Dev builds also expose `window.__drift` (config, `tick(n)`, `capture()`) for automated checks. It is stripped from production builds.
+| Switch | Behaviour |
+| --- | --- |
+| `?webgl1` | Requests the WebGL 1 path. |
+| `?nolinear` | Exercises manual bilinear sampling. Combine with `?webgl1&nolinear` to try both paths together. |
+| `?nofloat` | Displays the message for unsupported half-float render targets. |
+| `?mobile` | Starts with phone defaults and the compact toolbar. |
+
+Development builds expose `window.__drift` with `tick(n)` and `capture()` for repeatable frame checks.
 
 ## Panel design
 
-The panel uses a frosted "slate" surface with its own violet accent and droplet mark. It aims for the tactile feel of a macOS utility while keeping the canvas dominant.
-
-- **Apple HIG, [Materials](https://developer.apple.com/design/human-interface-guidelines/materials)**: thicker material behind small text. The surface uses blur and saturation plus `brightness(0.58)` with 74% tint, so white dye can't wash it out while dark scenes still show through.
-- **HIG, [Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons), [Toggles](https://developer.apple.com/design/human-interface-guidelines/toggles), [Sliders](https://developer.apple.com/design/human-interface-guidelines/sliders)**: every control has hover, pressed, selected and focus-visible states. Switches show state by knob position as well as colour. Sliders fill the track up to the thumb and pair with an editable numeric field.
-- **[Leva](https://github.com/pmndrs/leva)**: dense rows (about 28 px at 11.5–12 px type), a fixed label column, and right-aligned tabular numbers.
-- **[Tweakpane](https://tweakpane.github.io/docs/quick-tour/)**: detail in collapsible folders (Fluid, Brush, Lighting, Capture). Collapsed folders show a one-line summary, and their open state is remembered.
-- **[Figma UI3 write-up](https://www.figma.com/blog/our-approach-to-designing-ui3/)**: floating panels that cover the canvas annoy people in long sessions. So the panel collapses to a single header bar that keeps Pause, Random and Capture, <kbd>H</kbd> hides it entirely, and slider values are always visible rather than tooltip-only.
+The frosted panel keeps controls readable against bright dye. Its collapsible sections show the current values in their headers, and the toolbar keeps pause, splats and capture within reach on a narrow screen. Design references included Apple’s guidance on materials, Leva’s compact rows, Tweakpane’s folders and Figma’s work on floating panels. [Apple HIG](https://developer.apple.com/design/human-interface-guidelines/materials) · [Leva](https://github.com/pmndrs/leva) · [Tweakpane](https://tweakpane.github.io/docs/quick-tour/) · [Figma UI3](https://www.figma.com/blog/our-approach-to-designing-ui3/)
 
 ## Verification performed
 
-Run in Chromium (Claude desktop browser pane, Windows) at 1000×650 and 1280×800 desktop sizes, plus Android emulation at 375×812 and DPR 2.
+Chromium checks covered mouse, pen and two-finger input, pause and resume, lighting toggles, PNG orientation and transparency, resizing and WebGL context restoration. Desktop checks used 1000 × 650 and 1280 × 800 viewports. The phone checks used Android emulation at 375 × 812 and device pixel ratio 2.
 
-- Render targets at 1000×650 and DPR 1 are velocity 197×128, dye 1575×1024, Bloom 394×256 and Sunrays 302×196. These match the reference measurements exactly.
-- Pause semantics: idle frames stay identical. A stationary click leaves the image unchanged. A drag changes it. Paint added while paused holds still, then evolves on resume.
-- Space queues batches that are consumed one per frame. P works, but not while you type in a value field. Space on a focused button does not also splat. H hides the panel (`inert`).
-- Shading, Bloom and Sunrays each change the composite on their own, and toggling one back restores the exact frame.
-- Two simultaneous touch pointers and a pen both inject. Right-drag is ignored. Pointer state is released after up or cancel.
-- Export produces 788×512 PNGs (the same as the reference). Opaque alpha is 255 throughout. Transparent alpha spans 0–255. A test blob placed at the top-left lands at the top-left of the PNG.
-- Five resizes across landscape and portrait, plus quality and sim changes, keep the aspect ratio within rounding (≤ 0.1%) and leave zero leaked textures or framebuffers.
-- After `WEBGL_lose_context` loss and restore, the renderer rebuilds with settings kept and GL error 0.
-- `?webgl1&nolinear` runs on WebGL 1 with manual bilinear sampling, dye at 512 and effects off by default. They can be enabled, and export works. `?nofloat` shows the unsupported message.
-- Dye decay with dissipation 1 measured 0.604 per 30 frames, against 0.609 expected.
-- Matching mouse strokes in Drift and the live reference produce the same mushroom curls, filament edges, glow and trail length.
+<details>
+<summary>Selected rendering checks</summary>
 
-## Known limitations
+- At 1000 × 650 and device pixel ratio 1, the velocity target measured 197 × 128 and the dye target 1575 × 1024. The PNG export measured 788 × 512.
+- The opaque export had alpha 255 throughout. Transparent export spanned the full 0–255 range, and a test mark in the top-left stayed in the top-left.
+- A paused frame held still until new input arrived. Resuming moved the newly drawn dye. Toggling each lighting effect twice restored the same paused image.
+- Five changes of size, orientation and quality preserved the aspect ratio within 0.1%. The instrumented check found zero leaked textures or framebuffers after those changes.
+- Restoring a lost WebGL context rebuilt the renderer with the selected settings and returned GL error 0. Forcing the WebGL 1 and manual filtering paths still allowed PNG capture.
+- With dye dissipation at 1, the measured intensity after 30 frames was 0.604 of its starting value. The expected fraction was 0.609.
 
-- Not tested on physical iOS or Android devices, and sustained frame rate on real phones has not been measured. Mobile was checked under emulation only.
-- Context restoration rebuilds the GPU state, but the dye and velocity that existed before the loss are gone (GPU memory is not recoverable). A new random composition is seeded instead.
-- The fallback paths were exercised by forcing them with URL switches on a capable GPU, not on hardware that genuinely lacks those features.
-- Very high-DPI, very large screens at High quality use a lot of GPU memory, roughly 28 MiB for the dye ping-pong alone at 1920×1080. Choose Med or Low quality on weaker GPUs.
-- The Bloom dither is procedural white noise (an original asset), not the reference's blue-noise texture. The ±1/255 difference isn't visible.
+</details>
+
+### Known limitations
+
+Physical-phone frame rates still need measurement. On large, high-DPI canvases, **Med** or **Low** quality reduces GPU memory use. The compatibility switches simulate missing capabilities on a working GPU. A context loss clears the previous dye and velocity textures.
 
 ## Credits and license
 
-The GLSL solver and effect kernels in `src/gl/shaders.ts` are adapted from [WebGL-Fluid-Simulation](https://github.com/PavelDoGreat/WebGL-Fluid-Simulation) by Pavel Dobryakov, under the MIT License. The notice is kept in that file and in [`LICENSE-UPSTREAM.txt`](LICENSE-UPSTREAM.txt). The name, branding, icons, panel and the rest of the application are original to this project.
+Drift’s name, branding, icons, control panel and application code were created for this project. The GLSL solver and effect kernels adapt Pavel Dobryakov’s WebGL Fluid Simulation under its MIT license. [Upstream project](https://github.com/PavelDoGreat/WebGL-Fluid-Simulation) · [Adapted shaders](src/gl/shaders.ts) · [Upstream MIT license](LICENSE-UPSTREAM.txt)
