@@ -1,0 +1,49 @@
+name: Notify portfolio
+
+on:
+  push:
+    tags:
+      - 'portfolio-published/*'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  notify:
+    if: github.repository == 'xuzihao723/drift-fluid'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify the published manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" != "refs/tags/portfolio-published/$GITHUB_SHA" ]]; then
+            echo "The publication tag must name its commit." >&2
+            exit 1
+          fi
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$GITHUB_REF" != refs/heads/main ]]; then
+            echo "Run a manual notification from main." >&2
+            exit 1
+          fi
+          source="https://raw.githubusercontent.com/xuzihao723/drift-fluid/$GITHUB_SHA/docs/portfolio.json"
+          live="https://drift-fluid.pages.dev/portfolio.json?release=$GITHUB_SHA"
+          schema='select(.schema == 1 and .slug == "drift" and .primary == "https://drift-fluid.pages.dev/" and (.media | type) == "array")'
+          curl --fail --silent --show-error --max-time 20 --retry 2 "$source" | jq -eS "$schema" > "$RUNNER_TEMP/drift-source.json"
+          curl --fail --silent --show-error --max-time 20 --retry 2 "$live" | jq -eS "$schema" > "$RUNNER_TEMP/drift-live.json"
+          if ! cmp -s "$RUNNER_TEMP/drift-source.json" "$RUNNER_TEMP/drift-live.json"; then
+            echo "The production manifest differs from this release." >&2
+            exit 1
+          fi
+      - name: Notify the portfolio
+        env:
+          PORTFOLIO_DEPLOY_HOOK: ${{ secrets.PORTFOLIO_DEPLOY_HOOK }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${PORTFOLIO_DEPLOY_HOOK:?Set the portfolio deploy hook in repository Actions secrets.}"
+          status=$(curl --disable --silent --proto '=https' --max-time 30 --request POST --output /dev/null --write-out '%{http_code}' -- "$PORTFOLIO_DEPLOY_HOOK")
+          if [[ "$status" != 2?? ]]; then
+            echo "The portfolio did not accept the release notification." >&2
+            exit 1
+          fi

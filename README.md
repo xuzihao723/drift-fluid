@@ -63,12 +63,17 @@ Open [the local playground](http://127.0.0.1:5173/). The simulation, rendering a
 
 ### Deploying
 
+`npm run build` runs the TypeScript check and writes the static site to `dist/`. Run `npm run preview` to open the [local production preview](http://127.0.0.1:4173/). Relative asset paths also support hosting under a subdirectory.
+
+To publish the official Cloudflare Pages site, use Node.js 22.12 or later and a clean checkout of a commit on `origin/main`. Sign in to Wrangler locally with an account that can deploy `drift-fluid`, then run the following command.
+
 ```sh
-npm run build
-npm run preview
+npm run deploy
 ```
 
-The build runs the TypeScript check and writes the static site to `dist/`. Open [the local production preview](http://127.0.0.1:4173/) to check it. Publish the contents of `dist/` to a static host. The relative asset paths also support hosting under a subdirectory.
+The command builds the site, uploads `dist/` to the production branch and checks the live homepage, portfolio manifest and its screenshots against the build. Once the files match, it pushes `portfolio-published/<full-commit-sha>` to this repository. Git push access is required. The command uses Wrangler 4.168.0 through npm. You can point `WRANGLER_JS` at an installed Wrangler CLI entry point.
+
+The **Notify portfolio** workflow compares the published manifest with the tagged commit and calls the portfolio's production deploy hook. The hook URL belongs in the repository Actions secret `PORTFOLIO_DEPLOY_HOOK`. To resend a notification, run the workflow manually from `main` when its manifest is live. The portfolio also checks the public manifest hourly, including releases uploaded directly through the Cloudflare dashboard.
 
 ## How it works
 
