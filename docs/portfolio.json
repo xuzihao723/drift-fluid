@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "slug": "drift",
+  "name": [
+    "Drift Fluid",
+    "Drift Fluid · 交互流体画布"
+  ],
+  "brief": [
+    "Drag to set the dye in motion, then save a frame as a transparent PNG.",
+    "拖动画布，让染料随手势旋转，再把喜欢的一帧存成透明 PNG。"
+  ],
+  "intro": [
+    "Drag a curved stroke into the canvas, pause the flow, then draw across it. Resume to watch the trails mix. Choose Transparent under Capture to save the frame as a PNG.",
+    "在画布上拖出一道弧线，暂停流动，再横着画一笔。恢复后，观察两道颜色怎样相互推动。在「Capture」里开启「Transparent」，即可保存透明 PNG。"
+  ],
+  "method": [
+    "TypeScript handles mouse, pen and multi-touch input. WebGL moves the dye on the GPU. The collapsible controls adjust brush size, vorticity and lighting while the canvas stays in view.",
+    "TypeScript 接收鼠标、触控笔和多指输入，WebGL 在 GPU 上模拟染料流动。折叠面板可以调节笔刷大小、涡度和光照，同时观察画布效果。"
+  ],
+  "evidence": [
+    "The Drift branding, controls and application were designed for this project. Its GLSL solver and effect kernels adapt Pavel Dobryakov’s MIT-licensed WebGL Fluid Simulation. The PNG export preserves the canvas aspect ratio at a 512 px short edge.",
+    "Drift 的品牌、控制面板和应用实现为本项目设计。流体求解与特效着色器改编自 Pavel Dobryakov 的 MIT 授权项目。导出的 PNG 保持画布比例，短边为 512 像素。"
+  ],
+  "caption": [
+    "Red and green brush strokes curling on the fluid canvas.",
+    "红绿两道笔触在流体画布上卷曲。"
+  ],
+  "primary": "https://drift-fluid.pages.dev/",
+  "cta": [
+    "Open the playground",
+    "打开流体画布"
+  ],
+  "proof": "README.md#how-it-works",
+  "image": "screenshots/brush-strokes-drift.jpg",
+  "media": [
+    {
+      "path": "screenshots/desktop-bright-scene.jpg",
+      "kind": "desktop",
+      "caption": [
+        "Desktop canvas with brush and lighting controls open beside the dye.",
+        "桌面画布右侧展开了笔刷、光照和导出设置。"
+      ]
+    },
+    {
+      "path": "screenshots/mobile-collapsed.jpg",
+      "kind": "phone",
+      "caption": [
+        "On a phone the quick-action toolbar leaves the canvas open for touch.",
+        "手机把控件收进快捷栏，手指可以直接在画布上作画。"
+      ]
+    }
+  ],
+  "links": [
+    {
+      "label": [
+        "Shader attribution and license",
+        "着色器来源与许可证"
+      ],
+      "url": "https://github.com/xuzihao723/drift-fluid#credits-and-license"
+    }
+  ],
+  "topics": [
+    "fluid",
+    "WebGL",
+    "GPU",
+    "dye",
+    "transparent PNG",
+    "PNG export",
+    "export PNG",
+    "fluid simulation",
+    "流体",
+    "染料",
+    "画布",
+    "透明 PNG",
+    "透明PNG",
+    "导出透明 PNG",
+    "导出透明PNG",
+    "流体模拟"
+  ],
+  "updates": [
+    {
+      "id": "portfolio-debut",
+      "date": "2026-12-05",
+      "title": [
+        "Drift Fluid joins the portfolio. Paint with dye and save a transparent PNG.",
+        "Drift Fluid 加入作品集，可拖动染料并导出透明 PNG。"
+      ],
+      "url": "https://drift-fluid.pages.dev/"
+    }
+  ]
+}
